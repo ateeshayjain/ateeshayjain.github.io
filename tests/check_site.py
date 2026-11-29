@@ -5,6 +5,7 @@ Usage:
     python3 tests/check_site.py            # everyday checks
     python3 tests/check_site.py --release  # also fail on any TODO(owner)
     python3 tests/check_site.py --root DIR # check another folder (self-tests)
+    python3 tests/test_check_site.py       # tests for this script
 
 Exit 0 means every check passed. Each failure prints one line:
     FAIL <check>: <file>: <detail>
@@ -13,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import html
 import re
 import sys
 from html.parser import HTMLParser
@@ -30,8 +32,7 @@ CSP = (
     "default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; "
     "base-uri 'none'; form-action 'none'; upgrade-insecure-requests"
 )
-CSP_META = f'<meta http-equiv="Content-Security-Policy" content="{CSP}">'
-REFERRER_META = '<meta name="referrer" content="strict-origin-when-cross-origin">'
+REFERRER = "strict-origin-when-cross-origin"
 
 REQUIRED_FILES = [
     "index.html",
@@ -81,6 +82,35 @@ VOID_TAGS = {
 
 # <link rel> values that are metadata only and cause no request at page load.
 NON_FETCHING_RELS = {"canonical", "alternate", "me", "author", "license"}
+# The rels that load a file, which the policy lets come from this site only.
+FETCHING_RELS = {"stylesheet", "preload", "icon", "apple-touch-icon"}
+
+# The pages are plain text and pictures, so tags, attributes, link rels and link
+# schemes are allowlists: anything not named here fails until someone adds it on
+# purpose. That covers what the policy blocks (script, iframe, form, base,
+# object) without a list of every way to do it.
+TEXT_TAGS = """
+    html head title body main header footer nav section article aside div span
+    br hr p h1 h2 h3 h4 h5 h6 strong em b i small sup sub code abbr blockquote
+    ul li dl dt dd summary figure figcaption table caption colgroup col thead
+    tbody tfoot tr
+""".split()
+# Allowed on every tag, as is any aria-* or data-* attribute.
+ANY_TAG_ATTRIBUTES = {"class", "id", "lang", "dir", "title", "tabindex"}
+# Every allowed tag, with the attributes it may carry besides those above.
+TAGS = {
+    **{tag: set() for tag in TEXT_TAGS},
+    "meta": {"charset", "name", "content", "property", "media", "http-equiv"},
+    "link": {"rel", "href", "as", "type", "crossorigin"},
+    "a": {"href", "rel"},
+    "img": {"src", "alt", "width", "height", "loading", "decoding"},
+    "ol": {"start"},
+    "th": {"colspan", "rowspan", "scope"},
+    "td": {"colspan", "rowspan"},
+    "time": {"datetime"},
+    "details": {"open"},
+}
+LINK_SCHEMES = {"http", "https", "mailto", "tel"}
 
 failures: list[str] = []
 
@@ -193,9 +223,23 @@ def is_external(url: str) -> bool:
     return bool(s.scheme) or url.startswith("//")
 
 
+def browser_url(url: str) -> str:
+    """The URL without what a browser skips over: spaces and control
+    characters can hide a scheme, and a backslash works as a slash."""
+    return re.sub(r"[\x00-\x20]", "", url).replace("\\", "/")
+
+
+def scheme_of(url: str) -> str:
+    m = re.match(r"([a-z][a-z0-9+.-]*):", browser_url(url).lower())
+    return m.group(1) if m else ""
+
+
+def on_this_site(url: str) -> bool:
+    return not scheme_of(url) and not browser_url(url).startswith("//")
+
+
 def is_remote(url: str) -> bool:
-    s = urlsplit(url)
-    return s.scheme in ("http", "https") or url.startswith("//")
+    return scheme_of(url) in ("http", "https") or browser_url(url).startswith("//")
 
 
 # ---------------------------------------------------------------- checks
@@ -250,10 +294,19 @@ def check_internal_links(root: Path, pages: dict[Path, Page]) -> None:
 CSS_URL = re.compile(r"url\(\s*['\"]?([^'\")]+)['\"]?\s*\)", re.I)
 
 
+CSS_STRING_OR_COMMENT = re.compile(
+    r""" ("(?:\\.|[^"\\\n])*" | '(?:\\.|[^'\\\n])*') | /\*.*?\*/ """, re.S | re.X)
+
+
+def strip_css_comments(css: str) -> str:
+    """Remove comments. A "/*" inside a string does not start one."""
+    return CSS_STRING_OR_COMMENT.sub(lambda m: m.group(1) or " ", css)
+
+
 def check_css_urls(root: Path) -> None:
     """Every local url() in a stylesheet (fonts, images) resolves to a file."""
     for css in site_files(root, "*.css"):
-        text = re.sub(r"/\*.*?\*/", "", css.read_text(encoding="utf-8"), flags=re.S)
+        text = strip_css_comments(css.read_text(encoding="utf-8"))
         for url in CSS_URL.findall(text):
             url = url.strip()
             if is_external(url):
@@ -326,12 +379,20 @@ CSS_REMOTE_URL = re.compile(r"url\(\s*['\"]?\s*(?:https?:)?//", re.I)
 
 
 def css_remote_problems(css: str) -> list[str]:
-    css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)  # commented-out rules make no request
+    css = strip_css_comments(css)  # commented-out rules make no request
     out = []
     if CSS_REMOTE_IMPORT.search(css):
         out.append("remote @import")
     if CSS_REMOTE_URL.search(css):
         out.append("remote url()")
+    if re.search(r"\bdata:", css, re.I):
+        out.append("a data: URL, which the policy blocks")
+    # Addresses can be written without url(), as image-set() allows.
+    if not out and re.search(r"https?:|//", css, re.I):
+        out.append("an address on another host")
+    if "\\" in css:
+        out.append("a backslash escape, which can spell an address this check "
+                   "cannot see; write the character itself")
     return out
 
 
@@ -506,29 +567,167 @@ def check_contrast(root: Path) -> None:
                          f"{theme}/{mode}: --{fg} {fv} on --{bg} {bv} is {ratio:.2f}:1, below 4.5")
 
 
-# ---------------------------------------------------------------- release
+# ------------------------------------------------------- markup and policy
+
+# check_csp reads pages with Python's parser, which does not split every file
+# into tags as a browser does: "<!-- x -- >" ends a comment only for Python and
+# "<!-- x --!>" only for a browser, so a tag could be live for one and hidden
+# from the other. Rather than copy the browser's rules, pages must keep to
+# forms that both read the same way.
+_SPACE = r"[ \t\r\n]"
+_ATTRIBUTE = (r"""[^\s"'<>/=\x00]+"""
+              rf"""(?:{_SPACE}*={_SPACE}*(?:"[^"<]*"|'[^'<]*'))?""")
+PLAIN_MARKUP = re.compile(
+    r"<!(?i:doctype html)>"
+    # A comment may hold tags, but not "--", which could end it early, nor
+    # "</title", which ends a title even inside what looks like a comment.
+    r"|<!--(?!-?>)(?:(?!--|</(?i:title))[\s\S])*-->"
+    rf"|<[a-zA-Z][a-zA-Z0-9]*(?:{_SPACE}+{_ATTRIBUTE})*{_SPACE}*/?>"
+    rf"|</[a-zA-Z][a-zA-Z0-9]*{_SPACE}*>"
+)
+MARKUP_START = re.compile(r"<(?=[a-zA-Z!?/])")  # any other "<" is just text
+NUMERIC_REFERENCE = re.compile(r"&#(?:[xX][0-9a-fA-F]+|[0-9]+);?")
+
+
+def check_markup(root: Path, files: list[Path]) -> None:
+    for f in files:
+        text = f.read_text(encoding="utf-8-sig")
+        # Python turns references to control characters and noncharacters into
+        # nothing, and a browser keeps them: "&#1;" before the policy ends <head>.
+        for ref in NUMERIC_REFERENCE.finditer(text):
+            if not html.unescape(ref.group()):
+                line = text.count("\n", 0, ref.start()) + 1
+                fail("check_markup", f.relative_to(root).as_posix(),
+                     f"line {line}: character reference {ref.group()} is kept by a browser "
+                     "and dropped by this check")
+        end = 0
+        for start in MARKUP_START.finditer(text):
+            if start.start() < end:
+                continue  # inside the tag or comment just read
+            token = PLAIN_MARKUP.match(text, start.start())
+            if token:
+                end = token.end()
+                continue
+            line = text.count("\n", 0, start.start()) + 1
+            snippet = " ".join(text[start.start():start.start() + 40].split())
+            fail("check_markup", f.relative_to(root).as_posix(),
+                 f"line {line}: write tags with quoted values and no < inside, and "
+                 f"comments without -- inside: {snippet}")
+            break
+
+
+class PolicyPage(HTMLParser):
+    """Reads one page's tags with a parser, so nothing in a comment counts."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.problems: list[str] = []
+        self.tags: list[tuple[str, dict[str, str]]] = []
+        self.referrers: list[str] = []
+        self.policies = 0
+        self.early_content = False  # text or an end tag before the 4th tag
+        self._in_title = False
+
+    def handle_starttag(self, tag, attrs):
+        names = [name for name, _ in attrs]
+        for name in sorted({n for n in names if names.count(n) > 1}):
+            self.problems.append(f"{name}= appears twice on <{tag}>; a browser reads only the first")
+        values: dict[str, str] = {}
+        for name, value in attrs:
+            values.setdefault(name, value or "")
+        self.tags.append((tag, values))
+        if self._in_title:
+            self.problems.append(f"<{tag}> inside <title>: a browser reads it as text")
+        if tag == "title":
+            self._in_title = True
+
+        if tag in ("script", "style"):
+            self.problems.append(f"<{tag}> is blocked by the policy")
+        elif tag not in TAGS:
+            self.problems.append(f"<{tag}> is not allowed (see TAGS in this script)")
+        if tag not in TAGS:
+            return
+        for name in values:
+            if name == "style" or name.startswith("on"):
+                self.problems.append(f"inline {name}= on <{tag}> is blocked by the policy")
+            elif not (name in TAGS[tag] | ANY_TAG_ATTRIBUTES
+                      or name.startswith(("aria-", "data-"))):
+                self.problems.append(f"{name}= is not allowed on <{tag}> (see TAGS in this script)")
+
+        if tag == "meta":
+            self._meta(values)
+        elif tag == "link":
+            self._link(values)
+        elif tag == "a":
+            scheme = scheme_of(values.get("href", ""))
+            if scheme and scheme not in LINK_SCHEMES:
+                self.problems.append(f"{scheme}: links are not allowed")
+        elif tag == "img" and not on_this_site(values.get("src", "")):
+            self.problems.append(f'<img src="{values.get("src")}"> must be a file on this site')
+
+    def handle_startendtag(self, tag, attrs):
+        # A browser ignores the slash, so "<title/>" opens a title.
+        self.handle_starttag(tag, attrs)
+
+    def handle_endtag(self, tag):
+        if len(self.tags) < 4:
+            self.early_content = True
+        if tag == "title":
+            self._in_title = False
+
+    def handle_data(self, data):
+        # Text ends <head> early, and a policy outside <head> is ignored.
+        if len(self.tags) < 4 and data.strip(" \t\r\n\f"):
+            self.early_content = True
+
+    def _meta(self, values):
+        equiv = values.get("http-equiv")
+        if equiv is not None:
+            if equiv.lower() == "content-security-policy":
+                self.policies += 1
+            else:
+                # The policy does not stop a refresh sending the reader away.
+                self.problems.append(f'<meta http-equiv="{equiv}"> is not allowed')
+        if values.get("name", "").lower() == "referrer":
+            self.referrers.append(values.get("content", ""))
+
+    def _link(self, values):
+        rels = set(values.get("rel", "").lower().split())
+        if not rels or not rels <= FETCHING_RELS | NON_FETCHING_RELS:
+            self.problems.append(f'<link rel="{values.get("rel", "")}"> is not allowed')
+        elif rels & FETCHING_RELS and not on_this_site(values.get("href", "")):
+            self.problems.append(f'<link href="{values.get("href")}"> must be a file on this site')
+
+    def has_policy_first(self) -> bool:
+        """<meta charset>, then the policy, so that it governs all that follows."""
+        if self.early_content or [t for t, _ in self.tags[:4]] != ["html", "head", "meta", "meta"]:
+            return False
+        charset, policy = self.tags[2][1], self.tags[3][1]
+        return (charset.get("charset", "").lower() == "utf-8"
+                and set(policy) == {"http-equiv", "content"}
+                and policy["http-equiv"].lower() == "content-security-policy"
+                and policy["content"] == CSP
+                and self.policies == 1)
+
 
 def check_csp(root: Path, files: list[Path]) -> None:
-    """Every page carries the strict CSP right after <meta charset>, plus a
-    referrer policy, and has nothing the CSP would silently block."""
+    """Every page carries the strict CSP right after <meta charset> and one
+    strict referrer policy, and has nothing the CSP would block or cannot stop."""
+    for f in site_files(root, "*"):
+        if f.suffix.lower() in (".svg", ".xhtml", ".xht"):
+            fail("check_csp", f.relative_to(root).as_posix(),
+                 "SVG and XHTML files can run scripts when opened, and this check cannot read them")
     for f in files:
         rel = f.relative_to(root).as_posix()
-        text = f.read_text(encoding="utf-8")
-        m = re.search(r'<meta charset="utf-8">\s*(<meta[^>]*>)', text, re.I)
-        if not m or m.group(1) != CSP_META:
-            fail("check_csp", rel, "the line after <meta charset> must be the strict CSP meta tag")
-        if REFERRER_META not in text:
-            fail("check_csp", rel, "missing referrer-policy meta tag")
-        if re.search(r"<script\b", text, re.I):
-            fail("check_csp", rel, "<script> is blocked by the CSP")
-        if re.search(r"<style\b", text, re.I):
-            fail("check_csp", rel, "<style> is blocked by the CSP; use assets/css/site.css")
-        if re.search(r'\sstyle\s*=', text, re.I):
-            fail("check_csp", rel, "inline style= is blocked by the CSP")
-        if re.search(r'\son[a-z]+\s*=', text, re.I):
-            fail("check_csp", rel, "inline event handler is blocked by the CSP")
-        if re.search(r'(src|href)\s*=\s*"data:', text, re.I):
-            fail("check_csp", rel, "data: URLs are blocked by the CSP")
+        page = PolicyPage()
+        page.feed(f.read_text(encoding="utf-8-sig"))
+        page.close()
+        if not page.has_policy_first():
+            page.problems.append("the tag after <meta charset> must be the strict policy, and the only one")
+        if page.referrers != [REFERRER]:
+            page.problems.append(f"needs exactly one referrer meta tag, set to {REFERRER}")
+        for problem in page.problems:
+            fail("check_csp", rel, problem)
 
 
 REQUIRED_HEADERS = {
@@ -580,6 +779,8 @@ def check_vercel_headers(root: Path) -> None:
             fail("check_vercel_headers", "vercel.json", f"{src}: style-src must be exactly 'self'")
 
 
+# ---------------------------------------------------------------- release
+
 def check_todos(root: Path, files: list[Path]) -> None:
     for f in files:
         text = f.read_text(encoding="utf-8")
@@ -594,12 +795,28 @@ def site_files(root: Path, pattern: str) -> list[Path]:
     out = []
     for f in sorted(root.rglob(pattern)):
         rel = f.relative_to(root)
-        if rel.parts[0] in (".git", ".superpowers", "tests"):
+        if rel.parts[0] in (".git", ".superpowers"):  # not published
             continue
         if rel.as_posix() == GOOGLE_FILE:
             continue
         out.append(f.resolve())
     return out
+
+
+def page_files(root: Path) -> list[Path]:
+    """Every page, however its extension is spelled."""
+    return [f for f in site_files(root, "*")
+            if f.suffix.lower() in (".html", ".htm") and f.is_file()]
+
+
+def report(page_count: int, release: bool) -> int:
+    for line in failures:
+        print(line)
+    if failures:
+        print(f"{len(failures)} failure(s) in {page_count} page(s)")
+        return 1
+    print(f"OK: {page_count} page(s) checked" + (" (release)" if release else ""))
+    return 0
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -610,7 +827,10 @@ def main(argv: list[str] | None = None) -> int:
     root = Path(args.root).resolve()
     failures.clear()
 
-    html_files = site_files(root, "*.html")
+    html_files = page_files(root)
+    check_markup(root, html_files)
+    if failures:  # the other checks cannot trust how they would read these pages
+        return report(len(html_files), args.release)
     pages = {f: parse(f) for f in html_files}
 
     check_pages_exist(root)
@@ -628,14 +848,7 @@ def main(argv: list[str] | None = None) -> int:
     check_vercel_headers(root)
     if args.release:
         check_todos(root, html_files + site_files(root, "*.css"))
-
-    for line in failures:
-        print(line)
-    if failures:
-        print(f"{len(failures)} failure(s) in {len(html_files)} page(s)")
-        return 1
-    print(f"OK: {len(html_files)} page(s) checked" + (" (release)" if args.release else ""))
-    return 0
+    return report(len(html_files), args.release)
 
 
 if __name__ == "__main__":
