@@ -2,8 +2,6 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
-  <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Privacy Policy — Tattvam — Ateeshay Jain</title>
   <meta name="description" content="What Tattvam collects, where it lives, and your rights. Tattvam works as a guest with no account, and has no ads or tracking.">
@@ -19,6 +17,27 @@
   <link rel="preload" href="/assets/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/assets/fonts/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/assets/css/site.css">
+  <style>
+    /* Page-scoped, site tokens only: long-form legal text */
+    .legal h2 { font-size: 1.5rem; }
+    .legal h3 { margin: var(--space-8) 0 var(--space-3); }
+    .legal p, .legal ul, .legal ol { margin-block: var(--space-3) 0; }
+    .legal hr { border: 0; border-top: 1px solid var(--border); margin: var(--space-8) 0; }
+    .legal code { font-family: var(--font-mono); font-size: 0.9em; background: var(--surface-alt); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+    .legal blockquote { margin: var(--space-6) 0; padding: var(--space-3) var(--space-4); border-left: 3px solid var(--primary); background: var(--surface); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; color: var(--ink-muted); }
+    .legal blockquote p { margin: 0; }
+    .legal .doc-table { margin: var(--space-6) 0; }
+    .legal table { width: 100%; border-collapse: collapse; font-size: 0.9375rem; }
+    .legal th, .legal td { text-align: left; vertical-align: top; padding: var(--space-3) var(--space-4) var(--space-3) 0; border-bottom: 1px solid var(--border); }
+    .legal th { font-size: 0.8125rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-muted); }
+    @media (max-width: 640px) {
+      .legal thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+      .legal table, .legal tbody, .legal tr, .legal td { display: block; }
+      .legal tr { padding: var(--space-3) 0; border-bottom: 1px solid var(--border); }
+      .legal td { border: 0; padding: var(--space-1) 0; }
+      .legal td::before { content: attr(data-label); display: block; font-size: 0.8125rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-muted); }
+    }
+  </style>
 </head>
 <body data-theme="tattvam">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -47,7 +66,7 @@
 
     <section class="section">
       <div class="wrap prose legal">
-<p><strong>Last updated:</strong> 11 October 2026<br><strong>Data Fiduciary / Controller:</strong> Ateeshay Jain (&quot;we&quot;, &quot;us&quot;, &quot;our&quot;)<br><strong>Contact:</strong> <a href="mailto:ateeshay.jain@gmail.com">ateeshay.jain@gmail.com</a><br><strong>Applies to:</strong> the Tattvam mobile application (the &quot;App&quot;) on iOS.</p>
+<p><strong>Last updated:</strong> 30 November 2026<br><strong>Data Fiduciary / Controller:</strong> Ateeshay Jain (&quot;we&quot;, &quot;us&quot;, &quot;our&quot;)<br><strong>Contact:</strong> <a href="mailto:ateeshay.jain@gmail.com">ateeshay.jain@gmail.com</a><br><strong>Applies to:</strong> the Tattvam mobile application (the &quot;App&quot;) on iOS.</p>
 <p>Tattvam is an educational app for exploring ancient Indian philosophy. We have
 designed it to collect as little personal data as possible. Most of your data
 stays on your device. This policy explains what we collect, where it lives, what
@@ -64,17 +83,25 @@ quizzes, or journal.</p>
 <ul>
 <li><strong>As a guest:</strong> all of your data (progress, streaks, saved quotes, journal
 entries, preferences, game history) is stored <strong>only on your device</strong>. None of
-it is sent to us or to any server.</li>
+it is sent to us or to any server. When the App opens it reads a public
+service notice from our server (for example, a request to update the App).
+That request carries none of your app data; like any internet request it
+reaches our hosting provider with your network address, which the provider&#39;s
+logs may record for a short time.</li>
 <li><strong>With an account (optional):</strong> signing in adds leaderboards and community
 reflections. What reaches our server is limited to: your profile (display
 name from Apple, your selected themes, and your streak
-counters), your wisdom XP, and any community reflections or reports you
+counters), your wisdom XP, (from version 1.0.7) a record of the Terms and Privacy
+Policy versions you accepted and when, and any community reflections or reports you
 choose to submit. Sign-in uses Apple via our authentication
 provider (Supabase). We do not operate our own password system.</li>
-<li><strong>Tattvam does not sync across devices.</strong> Your lesson progress, saved quotes,
-journal entries, collections, streaks and game history stay on the device
-that created them — with or without an account. Installing Tattvam on a
-second device starts fresh, and uninstalling removes that data permanently.</li>
+<li><strong>Most of your data does not travel between devices.</strong> Your lesson progress,
+saved quotes, journal entries, collections and game history stay on the
+device that created them — with or without an account. The exception is the
+profile described above: if you sign in, your streak counters and selected
+themes are stored on your profile, so they come back when you sign in on
+another device. Everything else starts fresh on a second device, and
+uninstalling removes it permanently.</li>
 </ul>
 <hr>
 <h2>2. What we collect and where it lives</h2>
@@ -90,6 +117,8 @@ SecureStore / iOS Keychain / Android Keystore):</p>
 notification settings, language).</li>
 <li>Your authentication session tokens, if you sign in (held in the secure
 keystore, not in normal app storage).</li>
+<li>From version 1.0.7, a record of the Terms and Privacy Policy versions you
+accepted at sign-in and the time (a copy is also kept on your profile, see B).</li>
 </ul>
 <p>We cannot see this data. App-storage data is removed if you delete the App or clear its data. Your sign-in tokens are held in the iOS Keychain, which can keep them after the App is deleted, so reinstalling may restore your signed-in session; sign out inside the App first if you want them cleared.</p>
 <h3>B. Data stored in our cloud database (only if you create an account)</h3>
@@ -107,7 +136,7 @@ needed for those features, not the underlying private table rows:</p>
 </thead>
 <tbody><tr>
 <td data-label="Table"><code>user_profiles</code></td>
-<td data-label="What it holds">A display name, optional avatar URL, wisdom XP, current/longest streak, weekly XP, last-active date, and your selected themes. The display name may come from Apple on first sign-in, or defaults to &quot;Seeker&quot;. The leaderboard function exposes only display names and XP totals; the profile table is not publicly readable.</td>
+<td data-label="What it holds">A display name, optional avatar URL, wisdom XP, current/longest streak, weekly XP, last-active date, your selected themes, and (from version 1.0.7) the Terms and Privacy Policy versions you accepted with the time. The display name may come from Apple on first sign-in, or defaults to &quot;Seeker&quot;. The leaderboard function exposes only display names and XP totals; the profile table is not publicly readable.</td>
 </tr>
 <tr>
 <td data-label="Table"><code>community_reflections</code></td>
@@ -117,10 +146,18 @@ needed for those features, not the underlying private table rows:</p>
 <td data-label="Table"><code>reflection_reports</code> / <code>blocked_authors</code></td>
 <td data-label="What it holds">A report you file on a community reflection, or an author you block.</td>
 </tr>
+<tr>
+<td data-label="Table"><code>moderation_evidence</code></td>
+<td data-label="What it holds">When a reported reflection is removed, a copy of its text and the report reasons, kept as a safety record without your name or account identifier. Kept for 180 days, then purged. It is not deleted when an account is deleted (see Section 8).</td>
+</tr>
 </tbody></table></div>
 <p>We also receive, from our authentication provider at sign-in, the basic account
-identifier and profile fields (name, email-derived identifier, avatar) that
-Apple passes through to create your account.</p>
+identifier and profile fields that Apple passes through to create your account.
+From version 1.0.7 the App asks Apple only for your name, not your email
+address. Accounts created with an earlier version may hold the email address
+(or Apple&#39;s private-relay address) that Apple shared at that time. If so, it is
+stored by our authentication provider (Supabase) with your account and is used
+only for sign-in and account administration. Deleting your account removes it.</p>
 <p>We do <strong>not</strong> collect your contacts, photos, precise location, advertising
 identifiers, or browsing history. We do <strong>not</strong> use any analytics or tracking
 SDK. We do <strong>not</strong> track you across other apps or websites.</p>
@@ -143,6 +180,9 @@ through a special read-only database function (a <code>SECURITY DEFINER</code> f
 that returns only an aggregate count and anonymized excerpts — <strong>it never
 exposes your user ID or any identifier</strong>. Other users cannot tell who wrote a
 reflection.</p>
+<p>If someone reports a reflection and it is removed, we keep a copy of its text
+and the report reasons for 180 days as a safety record (see Section 8). That
+copy carries no name or account identifier.</p>
 <p>You can <strong>withdraw</strong> a shared reflection at any time, which removes it from
 public view. Please do not include personal or sensitive information in text you
 choose to share.</p>
@@ -199,12 +239,22 @@ purposes above.</p>
 <ul>
 <li>Local on-device data persists until you delete it or uninstall the App, with
 one exception: saved quotes and journal entries are each capped at 500. When
-you save the 501st, the oldest one is removed to make room. You can export
-everything at any time from Profile → Export my data.</li>
-<li>Cloud account data is retained while your account exists. If you ask us to
-delete your account, we delete your associated rows (profile, community
-reflections, reports and blocks). Account deletion cascades from your
-authentication record by design.</li>
+you reach the cap, the oldest entry is removed to make room; from version
+1.0.7 the App asks first. You can export a copy at any time from Profile →
+Export My Data.</li>
+<li>Cloud account data is retained while your account exists. When you delete
+your account, we delete your associated rows (profile, community
+reflections, and the reports and blocks you filed). Account deletion cascades
+from your authentication record by design.</li>
+<li><strong>What outlives deletion.</strong> (1) If a reflection of yours was reported and
+removed, a copy of its text and the report reasons is kept in
+<code>moderation_evidence</code> for 180 days from removal and then purged, even if you
+delete your account in the meantime. It carries no name or account
+identifier. (2) Our hosting provider keeps daily backups for 7 days, so data
+you deleted can remain in a backup for up to 7 days. If we ever restore a
+backup, we delete again any account that was deleted after that backup was
+taken.</li>
+<li>We keep no analytics and, in the current build, no crash reports.</li>
 </ul>
 <h2>9. Children&#39;s data</h2>
 <p>Tattvam is intended for a general audience and is <strong>not directed at children</strong>.
@@ -217,8 +267,8 @@ under 16. If you believe a child has provided us personal data, contact us and
 we will delete it.</p>
 <h2>10. International transfers</h2>
 <p>If you create an account, your account data is stored on Supabase&#39;s hosted
-infrastructure, which may be located outside your country (including outside
-India or the EEA). Where required, such transfers are made with appropriate
+infrastructure in the AWS ap-south-1 region (Mumbai, India). If you use the App
+from outside India, your account data is transferred to India. Where required, such transfers are made with appropriate
 safeguards (such as standard contractual clauses, where applicable). Guest data
 never leaves your device and is not transferred.</p>
 <h2>11. Security</h2>
@@ -234,12 +284,17 @@ App.</p>
 <p><strong>Everyone (in-app):</strong></p>
 <ul>
 <li><strong>Access / portability:</strong> your on-device data is yours; use <strong>Profile → Export
-My Data</strong> in the App to export everything at any time (or contact us).</li>
-<li><strong>Erasure:</strong> signed-in users can use <strong>Profile → Account → Delete Account</strong> to
+My Data</strong> in the App to share a copy of it at any time. The export contains
+everything stored on your device and, when you are signed in and online, your
+server profile and the reflections you shared. It does not include the
+reports you filed, the authors you blocked, the email address held by our
+authentication provider, or the moderation copies described in Section 8;
+contact us to request those.</li>
+<li><strong>Erasure:</strong> signed-in users can use <strong>Profile → Settings → Delete Account</strong> to
 revoke the Apple authorization, erase the account and associated cloud data,
 and clear local data. If Apple&#39;s revocation service cannot be reached, your
 account and data are still erased; you can remove the remaining authorization
-yourself under Settings → Apple Account → Sign in with Apple. Guests can use <strong>Profile → Account → Erase Local Data</strong>.</li>
+yourself under Settings → Apple Account → Sign in with Apple. Guests can use <strong>Profile → Settings → Erase Local Data</strong>.</li>
 <li><strong>Withdraw consent:</strong> turn off notifications, withdraw shared community
 reflections at any time.</li>
 </ul>

@@ -2,8 +2,6 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
-  <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Terms of Service — Tattvam — Ateeshay Jain</title>
   <meta name="description" content="The terms for using Tattvam, including how its content and source editions are credited.">
@@ -19,6 +17,27 @@
   <link rel="preload" href="/assets/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/assets/fonts/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/assets/css/site.css">
+  <style>
+    /* Page-scoped, site tokens only: long-form legal text */
+    .legal h2 { font-size: 1.5rem; }
+    .legal h3 { margin: var(--space-8) 0 var(--space-3); }
+    .legal p, .legal ul, .legal ol { margin-block: var(--space-3) 0; }
+    .legal hr { border: 0; border-top: 1px solid var(--border); margin: var(--space-8) 0; }
+    .legal code { font-family: var(--font-mono); font-size: 0.9em; background: var(--surface-alt); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+    .legal blockquote { margin: var(--space-6) 0; padding: var(--space-3) var(--space-4); border-left: 3px solid var(--primary); background: var(--surface); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; color: var(--ink-muted); }
+    .legal blockquote p { margin: 0; }
+    .legal .doc-table { margin: var(--space-6) 0; }
+    .legal table { width: 100%; border-collapse: collapse; font-size: 0.9375rem; }
+    .legal th, .legal td { text-align: left; vertical-align: top; padding: var(--space-3) var(--space-4) var(--space-3) 0; border-bottom: 1px solid var(--border); }
+    .legal th { font-size: 0.8125rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-muted); }
+    @media (max-width: 640px) {
+      .legal thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+      .legal table, .legal tbody, .legal tr, .legal td { display: block; }
+      .legal tr { padding: var(--space-3) 0; border-bottom: 1px solid var(--border); }
+      .legal td { border: 0; padding: var(--space-1) 0; }
+      .legal td::before { content: attr(data-label); display: block; font-size: 0.8125rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-muted); }
+    }
+  </style>
 </head>
 <body data-theme="tattvam">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -47,7 +66,7 @@
 
     <section class="section">
       <div class="wrap prose legal">
-<p><strong>Last updated:</strong> 23 November 2026<br><strong>Provider:</strong> Ateeshay Jain (&quot;we&quot;, &quot;us&quot;, &quot;our&quot;)<br><strong>Contact:</strong> <a href="mailto:ateeshay.jain@gmail.com">ateeshay.jain@gmail.com</a></p>
+<p><strong>Last updated:</strong> 30 November 2026<br><strong>Provider:</strong> Ateeshay Jain (&quot;we&quot;, &quot;us&quot;, &quot;our&quot;)<br><strong>Contact:</strong> <a href="mailto:ateeshay.jain@gmail.com">ateeshay.jain@gmail.com</a></p>
 <p>These Terms of Service (&quot;Terms&quot;) govern your use of the Tattvam mobile
 application (the &quot;App&quot;). By downloading, accessing, or using the App, you agree
 to these Terms. If you do not agree, do not use the App.</p>
@@ -83,6 +102,10 @@ except as permitted by law;</li>
 obscene, deceptive, or that contains another person&#39;s private information;</li>
 <li>use automated means to overload or abuse the service or any third-party API.</li>
 </ul>
+<p><strong>No tolerance for objectionable content or abusive users.</strong> We do not allow
+content that is hateful, harassing, threatening, sexually explicit, violent, or
+that promotes self-harm, and we do not allow users who abuse others. We remove
+such content and may suspend or remove the account responsible, without notice.</p>
 <p>We may suspend or terminate access for violations of these Terms.</p>
 <h2>4. Community Reflections (user-generated content)</h2>
 <p>The App lets you optionally share written reflections with the community. By
@@ -101,6 +124,15 @@ is not exposed. You may <strong>withdraw</strong> a shared reflection at any tim
 removes it from public display. We may remove any shared content that we
 reasonably believe violates these Terms, without notice. We do not endorse and
 are not responsible for user-generated content.</p>
+<p><strong>Report and block.</strong> Every shared reflection has a control that opens <strong>Report</strong>
+and <strong>Block author</strong>. When you are signed in, reporting hides the reflection
+from you at once and sends it to us for review; signed-out viewers can report
+by email. Blocking an author
+means you never see their reflections again. We review reports within 3 days
+and act on content that breaks these Terms.</p>
+<p><strong>Appeals.</strong> If you think we removed content or restricted an account by
+mistake, write to <a href="mailto:ateeshay.jain@gmail.com">ateeshay.jain@gmail.com</a> with the details and we will look
+again. There is no in-app appeals form.</p>
 <h2>5. Intellectual property</h2>
 <p><strong>What is ours.</strong> The App&#39;s design, software, and original writing belong to
 Ateeshay Jain. That includes the lessons, notes, and introductions written for
@@ -165,7 +197,7 @@ arising out of your misuse of the App, your user-generated content, or your
 violation of these Terms or any law.</p>
 <h2>10. Termination</h2>
 <p>You may stop using the App at any time and may delete your account directly in
-the App (<strong>Profile → Account → Delete Account</strong>) or by contacting us. We may
+the App (<strong>Profile → Settings → Delete Account</strong>) or by contacting us. We may
 suspend or terminate your access if you breach these Terms. Sections
 that by their nature should survive (e.g. IP, disclaimers, liability,
 indemnity, governing law) survive termination.</p>
