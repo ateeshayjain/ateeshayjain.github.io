@@ -318,6 +318,9 @@ main { display: block; }
   color: var(--ink);
   text-decoration: none;
   letter-spacing: -0.005em;
+  display: inline-block;
+  padding-block: 6px;                  /* a 44px tap target... */
+  margin-block: -6px;                  /* ...without moving the header */
 }
 .site-nav ul {
   display: flex;
@@ -333,7 +336,15 @@ main { display: block; }
   text-decoration: none;
 }
 .site-nav a:hover { color: var(--ink); text-decoration: underline; }
-.site-nav a[aria-current="page"] { color: var(--ink); }
+/* "page" on Projects and About; "true" on Apps and the app pages, which
+ * sit under Projects. Marked by an oxblood underline, not by colour alone. */
+.site-nav a[aria-current] {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--highlight);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.35em;
+}
 
 /* ----------------------------------------------------------------- hero */
 .hero { padding-block: clamp(48px, 12vw, 136px) 0; }
@@ -342,6 +353,7 @@ main { display: block; }
   color: var(--ink-muted);
   margin-bottom: var(--space-4);
 }
+.eyebrow a { display: inline-block; padding-block: 10px; margin-block: -10px; }
 .hero h1 { font-size: clamp(2.5rem, 1.5rem + 4.6vw, 4.25rem); max-width: 14ch; }
 .hero .lede {
   max-width: 38ch;
@@ -406,7 +418,13 @@ main { display: block; }
 }
 .app-card.is-link:hover { border-color: var(--ink-muted); }
 .app-card.is-link:focus-within { outline: 2px solid var(--focus); outline-offset: 3px; }
+.app-card.is-link:focus-within:not(:has(:focus-visible)) { outline: none; }
 .app-card.is-link h3 a:focus-visible { outline: none; }
+
+@media (max-width: 519px) {
+  .app-card { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); padding: var(--space-6) 20px; }
+  .app-card img { width: 56px; height: 56px; border-radius: 13px; }
+}
 
 /* -------------------------------------------------------------- buttons */
 .btn {
@@ -427,6 +445,8 @@ main { display: block; }
 .btn-primary { background: var(--primary); color: var(--on-primary); }
 .btn-primary:hover { text-decoration: underline; }
 .btn-quiet { background: transparent; color: var(--ink); border-color: var(--border); }
+/* --border nearly vanishes on some dark themes; tie the outline to the text. */
+.btn-quiet { border-color: color-mix(in srgb, var(--ink-muted) 45%, transparent); }
 .btn-quiet:hover { border-color: var(--ink-muted); }
 .btn svg { width: 20px; height: 20px; flex: none; }
 /* A button whose link is not known yet: drawn, but not a link. */
@@ -645,7 +665,7 @@ span.todo { display: inline-block; }
 /* -------------------------------------------------------------- footer */
 .site-footer {
   margin-top: var(--section-space);
-  padding-block: var(--space-8) var(--space-12);
+  padding-block: var(--space-6) var(--space-8);
   border-top: 1px solid var(--border);
   font-size: 0.9375rem;
   color: var(--ink-muted);
@@ -653,11 +673,12 @@ span.todo { display: inline-block; }
 .site-footer .wrap {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
-  gap: var(--space-3) var(--space-6);
+  gap: 0 var(--space-6);
 }
-.site-footer ul { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-6); list-style: none; padding: 0; }
-.site-footer a { color: var(--ink-muted); }
+.site-footer ul { display: flex; flex-wrap: wrap; gap: 0 var(--space-6); list-style: none; padding: 0; }
+.site-footer a { display: inline-block; padding-block: 12px; color: var(--ink-muted); }   /* 44px tap target */
 .site-footer a:hover { color: var(--ink); }
 
 /* ---------------------------------------------------------- motion */
@@ -702,6 +723,9 @@ span.todo { display: inline-block; }
   font-size: 1.1875rem;
 }
 .contact-links a { display: inline-block; padding-block: var(--space-2); }
+/* Inside .prose, beat its list indent and item spacing (higher specificity). */
+.prose .contact-links { padding: 0; margin-top: var(--space-6); }
+.prose .contact-links li + li { margin-top: 0; }
 
 /* Long-form legal pages (moved out of inline <style> blocks so the strict
    Content-Security-Policy can forbid inline styles). */
@@ -834,3 +858,4 @@ span.todo { display: inline-block; }
   font-size: 0.9375rem;
   color: var(--ink-muted);
 }
+
