@@ -426,6 +426,21 @@ main { display: block; }
   .app-card img { width: 56px; height: 56px; border-radius: 13px; }
 }
 
+/* A lifted shadow under cards that are links, shown on hover and focus. */
+.doc, .app-card.is-link { position: relative; }
+.doc::before, .app-card.is-link::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+  opacity: 0;
+  pointer-events: none;
+}
+.doc:is(:hover, :focus-visible)::before,
+.app-card.is-link:is(:hover, :focus-within)::before { opacity: 1; }
+.doc-title [aria-hidden="true"] { display: inline-block; }
+
 /* -------------------------------------------------------------- buttons */
 .btn {
   display: inline-flex;
@@ -774,6 +789,18 @@ span.todo { display: inline-block; }
   line-height: 1.5;
   color: var(--ink-muted);
 }
+/* Current carries a small green dot; Upcoming does not. */
+.status.is-current { position: relative; padding-left: calc(var(--space-3) + 12px); }
+.status.is-current::before {
+  content: "";
+  position: absolute;
+  left: var(--space-3);
+  top: calc(50% - 3px);
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--status-success);
+}
 .project-head {
   display: flex;
   flex-wrap: wrap;
@@ -859,3 +886,87 @@ span.todo { display: inline-block; }
   color: var(--ink-muted);
 }
 
+/* ------------------------------------------------------------ motion
+ * Calm and CSS-only: the Content-Security-Policy allows no script.
+ * Every rule here sits inside prefers-reduced-motion: no-preference, so with
+ * "reduce" none of it exists. Only transform and opacity move, so nothing
+ * shifts layout. Nothing is hidden by default: entrances use fill-mode
+ * "backwards", so where animations do not run the page is simply static. */
+@keyframes rise   { from { opacity: 0; transform: translateY(14px); } }
+@keyframes appear { from { opacity: 0; transform: scale(0.94); } }
+@keyframes draw-x { from { transform: scaleX(0); } }
+@keyframes draw-y { from { transform: scaleY(0); } }
+@keyframes light  { from { opacity: 0.2; transform: scale(0.5); } }
+@keyframes breathe { 50% { opacity: 0.35; transform: scale(0.7); } }
+
+@media (prefers-reduced-motion: no-preference) {
+  :root { --ease-out: cubic-bezier(0.22, 1, 0.36, 1); }
+
+  /* Page load: the hero rises in, line by line, then the hairline draws. */
+  .hero .wrap > *,
+  .app-hero .wrap > div > * { animation: rise 560ms var(--ease-out) backwards; }
+  .app-hero .app-icon { animation: appear 600ms var(--ease-out) backwards; }
+  .hero .wrap > :nth-child(2), .app-hero .wrap > div > :nth-child(2) { animation-delay: 70ms; }
+  .hero .wrap > :nth-child(3), .app-hero .wrap > div > :nth-child(3) { animation-delay: 140ms; }
+  .hero .wrap > :nth-child(4), .app-hero .wrap > div > :nth-child(4) { animation-delay: 210ms; }
+  .hero .wrap > :nth-child(5), .app-hero .wrap > div > :nth-child(5) { animation-delay: 280ms; }
+  .hero .wrap > .rule,
+  .app-hero .wrap > div > .rule {
+    transform-origin: left center;
+    animation: draw-x 600ms var(--ease-out) 320ms backwards;
+  }
+
+  /* Cards that are links lift a little; the arrow nudges; the icon tilts. */
+  .doc, .app-card.is-link { transition: transform 240ms var(--ease-out); }
+  .doc::before, .app-card.is-link::before { transition: opacity 240ms var(--ease-out); }
+  .doc-title [aria-hidden="true"] { transition: transform 240ms var(--ease-out); }
+  .app-card img { transition: transform 360ms var(--ease-out); }
+
+  .doc:focus-visible,
+  .app-card.is-link:focus-within { transform: translateY(-2px); }
+  .doc:focus-visible .doc-title [aria-hidden="true"] { transform: translateX(4px); }
+  .app-card.is-link:focus-within img { transform: rotate(-4deg) scale(1.04); }
+  /* Separate rules: a browser without :has() drops only these. */
+  .app-card:has(:is(h2, h3) a:focus-visible) img { transform: rotate(-4deg) scale(1.04); }
+  @media (hover: hover) {
+    .doc:hover,
+    .app-card.is-link:hover { transform: translateY(-2px); }
+    .doc:hover .doc-title [aria-hidden="true"] { transform: translateX(4px); }
+    .app-card.is-link:hover img { transform: rotate(-4deg) scale(1.04); }
+    .app-card:has(:is(h2, h3) a:hover) img { transform: rotate(-4deg) scale(1.04); }
+  }
+
+  /* The one loop on the site: the Current dot breathes, slowly. */
+  .status.is-current::before { animation: breathe 3200ms ease-in-out infinite; }
+}
+
+/* About, Path: as the list scrolls in, each dot lights and each line draws
+ * to the next, oldest first. The sequence ends by "cover 36%", which the
+ * page can always scroll to (about 760px of page sits below the list).
+ * Browsers without scroll-driven animations show the finished, static path. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .journey { view-timeline: --path block; }
+    .journey > li::before {
+      animation: light linear both;
+      animation-timeline: --path;
+    }
+    .journey > li::after {
+      transform-origin: center top;
+      animation: draw-y linear both;
+      animation-timeline: --path;
+    }
+    .journey > li:nth-child(1)::before { animation-range: cover 4% cover 12%; }
+    .journey > li:nth-child(1)::after  { animation-range: cover 8% cover 16%; }
+    .journey > li:nth-child(2)::before { animation-range: cover 10% cover 18%; }
+    .journey > li:nth-child(2)::after  { animation-range: cover 14% cover 22%; }
+    .journey > li:nth-child(3)::before { animation-range: cover 16% cover 24%; }
+    .journey > li:nth-child(3)::after  { animation-range: cover 20% cover 28%; }
+    .journey > li:nth-child(4)::before { animation-range: cover 22% cover 30%; }
+    .journey > li:nth-child(4)::after  { animation-range: cover 26% cover 34%; }
+    .journey > li:nth-child(5)::before { animation-range: cover 28% cover 36%; }
+    @media (min-width: 760px) {
+      .journey > li::after { transform-origin: left center; animation-name: draw-x; }
+    }
+  }
+}
