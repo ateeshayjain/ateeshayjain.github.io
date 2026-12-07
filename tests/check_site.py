@@ -36,6 +36,8 @@ REFERRER = "strict-origin-when-cross-origin"
 
 REQUIRED_FILES = [
     "index.html",
+    "about/index.html",
+    "projects/index.html",
     "apps/index.html",
     "apps/tattvam/index.html",
     "apps/aangan/index.html",

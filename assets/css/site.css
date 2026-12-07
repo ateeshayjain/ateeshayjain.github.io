@@ -725,3 +725,112 @@ span.todo { display: inline-block; }
 [data-theme="tattvam"] .legal td { border: 0; padding: var(--space-1) 0; }
 [data-theme="tattvam"] .legal td::before { content: attr(data-label); display: block; font-size: 0.8125rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-muted); }
 }
+
+/* ------------------------------------------------------------- site v2
+ * Home statement, Projects and About (December 2026). */
+.hero-statement h1 { max-width: 20ch; font-size: clamp(2.25rem, 1.4rem + 3.4vw, 3.5rem); }
+.hero-statement .lede { max-width: 52ch; }
+.about-intro {
+  margin-top: var(--space-6);
+  font-size: clamp(1.0625rem, 1rem + 0.35vw, 1.25rem);
+  line-height: 1.55;
+}
+
+@media (min-width: 900px) {
+  .docs-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* A project's status: Current or Upcoming. */
+.status {
+  display: inline-block;
+  padding: 2px var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--ink-muted);
+}
+.project-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+}
+.project-tagline {
+  max-width: var(--measure);
+  margin: var(--space-3) 0 var(--space-8);
+  font-family: var(--font-display);
+  font-size: clamp(1.1875rem, 1.1rem + 0.5vw, 1.4375rem);
+  line-height: 1.35;
+  color: var(--ink-muted);
+}
+.project-body .lead-list { margin-top: var(--space-4); }
+.project-body .project-close { margin-top: var(--space-6); font-weight: 600; }
+.app-card .card-tagline { color: var(--ink); font-weight: 600; }
+.app-card .status + .card-tagline { margin-top: var(--space-3); }
+
+@media (min-width: 960px) {
+  .beliefs { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 52rem; }
+}
+
+/* Path: a short sequence, oldest first. A line of dots down the side on a
+ * phone, across the page on wider screens; the last dot is filled. */
+.journey {
+  display: grid;
+  max-width: 60rem;
+  list-style: none;
+  padding: 0;
+}
+.journey > li {
+  position: relative;
+  padding: 0 0 var(--space-6) var(--space-8);
+}
+.journey > li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.5em;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--ink-muted);
+  border-radius: 50%;
+  background: var(--bg);
+}
+.journey > li::after {
+  content: "";
+  position: absolute;
+  left: 5px;
+  top: calc(0.5em + 16px);
+  bottom: calc(-0.5em + 4px);
+  border-left: 2px solid var(--border);
+}
+.journey > li:last-child { padding-bottom: 0; }
+.journey > li:last-child::after { content: none; }
+.journey > .journey-now::before { background: var(--primary); border-color: var(--primary); }
+.journey-name {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 1.3125rem;
+  font-weight: 500;
+  line-height: 1.3;
+}
+.journey-note { display: block; font-size: 0.9375rem; color: var(--ink-muted); }
+@media (min-width: 760px) {
+  .journey { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-4); }
+  .journey > li { padding: var(--space-6) 0 0; }
+  .journey > li::before { top: 0; }
+  .journey > li::after {
+    left: 16px;
+    right: calc(-1 * var(--space-4) + 4px);
+    top: 5px;
+    bottom: auto;
+    border-left: 0;
+    border-top: 2px solid var(--border);
+  }
+}
+.education {
+  max-width: var(--measure);
+  margin-top: var(--space-8);
+  font-size: 0.9375rem;
+  color: var(--ink-muted);
+}
