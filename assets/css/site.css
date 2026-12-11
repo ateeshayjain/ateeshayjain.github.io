@@ -895,7 +895,8 @@ span.todo { display: inline-block; }
 
 /* ------------------------------------------------------------ tab bar
  * Only when the site runs from the home screen (display-mode: standalone),
- * where there is no browser toolbar: the header links move to a bar at the
+ * where there is no browser toolbar or back button: Home and the header links
+ * move to a bar at the
  * bottom, in reach of the thumb. In a browser tab it never shows. Each page
  * marks its place as the header does, with the --highlight hairline (the
  * hero's rule) and heavier type, not by colour alone. */
@@ -926,8 +927,8 @@ span.todo { display: inline-block; }
   }
   .tab-bar ul {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    max-width: 480px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    max-width: 560px;
     margin-inline: auto;
     padding: 0;
     list-style: none;
