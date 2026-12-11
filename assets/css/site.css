@@ -203,6 +203,8 @@ html {
   text-size-adjust: 100%;
   scroll-behavior: smooth;
   scroll-padding-top: var(--space-6);
+  /* A tap flashes a faint tint of the page's own colour, not the default grey. */
+  -webkit-tap-highlight-color: color-mix(in srgb, var(--primary) 14%, transparent);
 }
 
 body {
@@ -275,14 +277,18 @@ strong { font-weight: 600; }
 }
 
 /* --------------------------------------------------------------- layout */
+/* The gutter never sits under a notch or rounded corner (viewport-fit=cover
+ * lets the page reach the screen edges, so the insets must be honoured). */
 .wrap {
+  --gutter: var(--space-4);           /* the 16px phone gutter */
   width: 100%;
   max-width: 1080px;
   margin-inline: auto;
-  padding-inline: var(--space-4);     /* the 16px phone gutter */
+  padding-left: max(var(--gutter), env(safe-area-inset-left));
+  padding-right: max(var(--gutter), env(safe-area-inset-right));
 }
 @media (min-width: 720px) {
-  .wrap { padding-inline: var(--space-8); }
+  .wrap { --gutter: var(--space-8); }
 }
 
 main { display: block; }
@@ -303,7 +309,7 @@ main { display: block; }
 .prose p + ul, .prose ul + p { margin-top: var(--space-4); }
 
 /* --------------------------------------------------------------- header */
-.site-header { padding-block: var(--space-6); }
+.site-header { padding-block: calc(var(--space-6) + env(safe-area-inset-top)) var(--space-6); }
 .site-header .wrap {
   display: flex;
   flex-wrap: wrap;
@@ -331,7 +337,8 @@ main { display: block; }
 }
 .site-nav a {
   display: inline-block;
-  padding-block: var(--space-2);       /* keeps the tap target near 44px */
+  min-height: 44px;                    /* the full 44px tap target */
+  padding-block: var(--space-2);
   color: var(--ink-muted);
   text-decoration: none;
 }
@@ -680,7 +687,7 @@ span.todo { display: inline-block; }
 /* -------------------------------------------------------------- footer */
 .site-footer {
   margin-top: var(--section-space);
-  padding-block: var(--space-6) var(--space-8);
+  padding-block: var(--space-6) calc(var(--space-8) + env(safe-area-inset-bottom));
   border-top: 1px solid var(--border);
   font-size: 0.9375rem;
   color: var(--ink-muted);
@@ -884,6 +891,71 @@ span.todo { display: inline-block; }
   margin-top: var(--space-8);
   font-size: 0.9375rem;
   color: var(--ink-muted);
+}
+
+/* ------------------------------------------------------------ tab bar
+ * Only when the site runs from the home screen (display-mode: standalone),
+ * where there is no browser toolbar: the header links move to a bar at the
+ * bottom, in reach of the thumb. In a browser tab it never shows. Each page
+ * marks its place as the header does, with the --highlight hairline (the
+ * hero's rule) and heavier type, not by colour alone. */
+:root { --tab-bar-height: 52px; }
+.tab-bar { display: none; }
+@media (display-mode: standalone) {
+  html { scroll-padding-bottom: calc(var(--tab-bar-height) + env(safe-area-inset-bottom)); }
+  body { padding-bottom: calc(var(--tab-bar-height) + env(safe-area-inset-bottom)); }
+  .site-nav { display: none; }
+  /* The bar already keeps clear of the home indicator. */
+  .site-footer { padding-bottom: var(--space-8); }
+
+  .tab-bar {
+    display: block;
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 5;
+    padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    background: var(--bg);
+    border-top: 1px solid var(--border);
+  }
+  @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+    .tab-bar {
+      background: color-mix(in srgb, var(--bg) 84%, transparent);
+      -webkit-backdrop-filter: saturate(1.4) blur(18px);
+      backdrop-filter: saturate(1.4) blur(18px);
+    }
+  }
+  .tab-bar ul {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    max-width: 480px;
+    margin-inline: auto;
+    padding: 0;
+    list-style: none;
+  }
+  .tab-bar a {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--tab-bar-height);
+    font-size: 0.9375rem;
+    font-weight: 500;
+    color: var(--ink-muted);
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .tab-bar a:active { color: var(--ink); background: color-mix(in srgb, var(--ink) 6%, transparent); }
+  .tab-bar a[aria-current] { color: var(--ink); font-weight: 600; }
+  .tab-bar a[aria-current]::before {
+    content: "";
+    position: absolute;
+    top: -1px;                         /* on the bar's top border */
+    left: calc(50% - 14px);
+    width: 28px;
+    height: 2px;
+    background: var(--highlight);
+  }
+  .tab-bar a:focus-visible { outline-offset: -4px; }
 }
 
 /* ------------------------------------------------------------ motion

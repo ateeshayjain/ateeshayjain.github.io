@@ -26,11 +26,13 @@ GOOGLE_SHA256 = "81a13debe7dbf46bf01b06756243905d38dc62c17b2cbf9993f0f492650ca33
 
 # Strict Content-Security-Policy, set per page with a meta tag (GitHub Pages
 # cannot send headers). The site has no scripts, no inline styles and loads
-# nothing from other hosts, so everything else stays blocked. frame-ancestors
-# is ignored in a meta tag; clickjacking protection needs a response header.
+# nothing from other hosts, so everything else stays blocked. manifest-src
+# lets the browser read /manifest.webmanifest, so the site can be added to a
+# home screen. frame-ancestors is ignored in a meta tag; clickjacking
+# protection needs a response header.
 CSP = (
     "default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; "
-    "base-uri 'none'; form-action 'none'; upgrade-insecure-requests"
+    "manifest-src 'self'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests"
 )
 REFERRER = "strict-origin-when-cross-origin"
 
@@ -49,7 +51,18 @@ REQUIRED_FILES = [
     "apps/sangrah/support/index.html",
     "404.html",
     "assets/css/site.css",
+    "manifest.webmanifest",
+    "apple-touch-icon.png",
+    "favicon.ico",
 ]
+
+# The web app manifest: what a phone needs to add the site to its home screen.
+MANIFEST = "manifest.webmanifest"
+MANIFEST_HREF = "/" + MANIFEST
+MANIFEST_FIELDS = ["name", "short_name", "start_url", "scope", "display",
+                   "background_color", "theme_color", "icons"]
+# (size, purpose) of the icons the manifest must list.
+MANIFEST_ICONS = [("192x192", "any"), ("512x512", "any"), ("512x512", "maskable")]
 
 LEGAL_LINKS = {
     "apps/tattvam/index.html": [
@@ -85,7 +98,7 @@ VOID_TAGS = {
 # <link rel> values that are metadata only and cause no request at page load.
 NON_FETCHING_RELS = {"canonical", "alternate", "me", "author", "license"}
 # The rels that load a file, which the policy lets come from this site only.
-FETCHING_RELS = {"stylesheet", "preload", "icon", "apple-touch-icon"}
+FETCHING_RELS = {"stylesheet", "preload", "icon", "apple-touch-icon", "manifest"}
 
 # The pages are plain text and pictures, so tags, attributes, link rels and link
 # schemes are allowlists: anything not named here fails until someone adds it on
@@ -699,6 +712,9 @@ class PolicyPage(HTMLParser):
             self.problems.append(f'<link rel="{values.get("rel", "")}"> is not allowed')
         elif rels & FETCHING_RELS and not on_this_site(values.get("href", "")):
             self.problems.append(f'<link href="{values.get("href")}"> must be a file on this site')
+        elif "manifest" in rels and values.get("href") != MANIFEST_HREF:
+            self.problems.append(f'<link rel="manifest" href="{values.get("href")}"> '
+                                 f'must point to {MANIFEST_HREF}')
 
     def has_policy_first(self) -> bool:
         """<meta charset>, then the policy, so that it governs all that follows."""
@@ -734,7 +750,8 @@ def check_csp(root: Path, files: list[Path]) -> None:
 
 REQUIRED_HEADERS = {
     "Content-Security-Policy": ["default-src 'none'", "script-src 'none'", "object-src 'none'",
-                                "base-uri 'none'", "frame-ancestors 'self'", "form-action 'none'"],
+                                "base-uri 'none'", "frame-ancestors 'self'", "form-action 'none'",
+                                "manifest-src 'self'"],
     "Strict-Transport-Security": ["max-age="],
     "X-Content-Type-Options": ["nosniff"],
     "X-Frame-Options": ["SAMEORIGIN"],
@@ -779,6 +796,72 @@ def check_vercel_headers(root: Path) -> None:
         # included, keeps its styles in a file on this site.
         if "style-src 'self'" not in [d.strip() for d in csp.split(";")]:
             fail("check_vercel_headers", "vercel.json", f"{src}: style-src must be exactly 'self'")
+
+
+# ---------------------------------------------------------------- web app
+
+def png_size(path: Path) -> tuple[int, int] | None:
+    """Width and height from a PNG header, or None if it is not a PNG."""
+    import struct
+    head = path.read_bytes()[:24]
+    if len(head) < 24 or head[:8] != b"\x89PNG\r\n\x1a\n" or head[12:16] != b"IHDR":
+        return None
+    return struct.unpack(">II", head[16:24])
+
+
+def check_webapp(root: Path, pages: dict[Path, Page]) -> None:
+    """Every page links the manifest and a home-screen icon, and the manifest
+    is valid JSON with the fields and icons a phone needs to install the site."""
+    import json
+    for path, page in pages.items():
+        rel = path.relative_to(root).as_posix()
+        rels = [set(l.get("rel", "").lower().split()) for l in page.links]
+        manifests = [l for l, r in zip(page.links, rels) if "manifest" in r]
+        if [l.get("href") for l in manifests] != [MANIFEST_HREF]:
+            fail("check_webapp", rel, f'needs exactly one <link rel="manifest" href="{MANIFEST_HREF}">')
+        if not any("apple-touch-icon" in r for r in rels):
+            fail("check_webapp", rel, 'no <link rel="apple-touch-icon">')
+    f = root / MANIFEST
+    if not f.is_file():
+        return  # check_pages_exist reports it
+    try:
+        data = json.loads(f.read_text(encoding="utf-8"))
+    except (ValueError, UnicodeDecodeError) as e:
+        fail("check_webapp", MANIFEST, f"not valid JSON: {e}")
+        return
+    if not isinstance(data, dict):
+        fail("check_webapp", MANIFEST, "not a JSON object")
+        return
+    for field in MANIFEST_FIELDS:
+        if not data.get(field):
+            fail("check_webapp", MANIFEST, f'missing "{field}"')
+    if data.get("display") and data["display"] != "standalone":
+        fail("check_webapp", MANIFEST, f'display is "{data["display"]}", expected "standalone"')
+    for field in ("start_url", "scope"):
+        value = data.get(field)
+        if isinstance(value, str) and value and not (on_this_site(value) and value.startswith("/")):
+            fail("check_webapp", MANIFEST, f'{field} "{value}" must be a path on this site')
+    icons = data.get("icons") if isinstance(data.get("icons"), list) else []
+    listed = set()
+    for icon in icons:
+        if not isinstance(icon, dict):
+            fail("check_webapp", MANIFEST, "an icon is not a JSON object")
+            continue
+        src, sizes = icon.get("src", ""), icon.get("sizes", "")
+        target = resolve(root, f, urlsplit(src).path) if on_this_site(src) and src else None
+        if target is None:
+            fail("check_webapp", MANIFEST, f'icon "{src}" is not a file on this site')
+            continue
+        size = png_size(target)
+        if size is None:
+            fail("check_webapp", MANIFEST, f'icon "{src}" is not a PNG')
+        elif f"{size[0]}x{size[1]}" != sizes:
+            fail("check_webapp", MANIFEST, f'icon "{src}" is {size[0]}x{size[1]}, but says {sizes}')
+        for purpose in str(icon.get("purpose", "any")).split():
+            listed.add((sizes, purpose))
+    for sizes, purpose in MANIFEST_ICONS:
+        if (sizes, purpose) not in listed:
+            fail("check_webapp", MANIFEST, f"no {sizes} icon with purpose {purpose}")
 
 
 # ---------------------------------------------------------------- release
@@ -848,6 +931,7 @@ def main(argv: list[str] | None = None) -> int:
     check_contrast(root)
     check_csp(root, html_files)
     check_vercel_headers(root)
+    check_webapp(root, pages)
     if args.release:
         check_todos(root, html_files + site_files(root, "*.css"))
     return report(len(html_files), args.release)

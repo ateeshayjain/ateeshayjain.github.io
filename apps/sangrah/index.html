@@ -2,9 +2,9 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Sangrah — Ateeshay Jain</title>
   <meta name="description" content="Sangrah saves what you read from any app, links, screenshots and PDFs, into a clean, searchable library, with smart summaries on Sangrah Pro. For iPhone, on the App Store.">
   <meta property="og:type" content="website">
@@ -15,7 +15,12 @@
   <meta name="theme-color" content="#F8F4EC" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#141831" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="/assets/img/sangrah-icon-256.png" type="image/png">
-  <link rel="apple-touch-icon" href="/assets/img/sangrah-icon-256.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Ateeshay">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="preload" href="/assets/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/assets/fonts/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/assets/css/site.css">
@@ -210,5 +215,13 @@
       </ul>
     </div>
   </footer>
+
+  <nav class="tab-bar" aria-label="Main">
+    <ul>
+      <li><a href="/projects/" aria-current="true">Projects</a></li>
+      <li><a href="/about/">About</a></li>
+      <li><a href="/#contact">Contact</a></li>
+    </ul>
+  </nav>
 </body>
 </html>
