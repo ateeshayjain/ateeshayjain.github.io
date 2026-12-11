@@ -895,9 +895,9 @@ span.todo { display: inline-block; }
 
 /* ------------------------------------------------------------ tab bar
  * Only when the site runs from the home screen (display-mode: standalone),
- * where there is no browser toolbar or back button: Home and the header links
- * move to a bar at the
- * bottom, in reach of the thumb. In a browser tab it never shows. Each page
+ * where there is no browser toolbar or back button: Home and the header
+ * links move to a bar at the bottom, in reach of the thumb. In a browser
+ * tab it never shows. Each page
  * marks its place as the header does, with the --highlight hairline (the
  * hero's rule) and heavier type, not by colour alone. */
 :root { --tab-bar-height: 52px; }
