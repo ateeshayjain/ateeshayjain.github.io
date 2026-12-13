@@ -347,5 +347,71 @@ class RejectsNewPages(SiteCase):
                 self.assertRejected("check_csp", name)
 
 
+class WebApp(SiteCase):
+    """The site can be added to a phone's home screen: every page links the
+    manifest and an icon, and the manifest says what a phone needs."""
+
+    MANIFEST_LINK = '<link rel="manifest" href="/manifest.webmanifest">'
+    TOUCH_ICON = '<link rel="apple-touch-icon" href="/apple-touch-icon.png">'
+
+    def edit_manifest(self, old, new):
+        self.edit(old, new, name="manifest.webmanifest")
+
+    def test_page_without_the_manifest(self):
+        self.edit(self.MANIFEST_LINK, "", name="about/index.html")
+        self.assertRejected("check_webapp", "about/index.html", "manifest")
+
+    def test_page_with_a_second_manifest(self):
+        self.edit(self.MANIFEST_LINK, self.MANIFEST_LINK + self.MANIFEST_LINK)
+        self.assertRejected("check_webapp", "index.html", "exactly one")
+
+    def test_manifest_somewhere_else(self):
+        self.edit(self.MANIFEST_LINK, '<link rel="manifest" href="/assets/app.webmanifest">')
+        self.assertRejected("check_csp", "must point to /manifest.webmanifest")
+
+    def test_page_without_a_home_screen_icon(self):
+        self.edit(self.TOUCH_ICON, "", name="apps/sangrah/index.html")
+        self.assertRejected("check_webapp", "apps/sangrah/index.html", "apple-touch-icon")
+
+    def test_missing_manifest_file(self):
+        (self.site / "manifest.webmanifest").unlink()
+        self.assertRejected("check_pages_exist", "manifest.webmanifest")
+
+    def test_manifest_that_is_not_json(self):
+        self.edit_manifest('"display": "standalone",', '"display": "standalone"')
+        self.assertRejected("check_webapp", "manifest.webmanifest", "not valid JSON")
+
+    def test_manifest_missing_a_field(self):
+        for field in ("name", "short_name", "start_url", "scope", "background_color", "theme_color"):
+            with self.subTest(field=field):
+                self.setUp()
+                self.edit_manifest(f'"{field}":', f'"x-{field}":')
+                self.assertRejected("check_webapp", f'missing "{field}"')
+
+    def test_manifest_not_standalone(self):
+        self.edit_manifest('"display": "standalone"', '"display": "browser"')
+        self.assertRejected("check_webapp", "display")
+
+    def test_start_url_on_another_host(self):
+        self.edit_manifest('"start_url": "/"', f'"start_url": "{AWAY}"')
+        self.assertRejected("check_webapp", "start_url")
+
+    def test_missing_maskable_icon(self):
+        self.edit_manifest('"purpose": "maskable"', '"purpose": "any"')
+        self.assertRejected("check_webapp", "purpose maskable")
+
+    def test_icon_file_missing(self):
+        (self.site / "assets/img/icon/icon-192.png").unlink()
+        self.assertRejected("check_webapp", "icon-192.png", "not a file")
+
+    def test_icon_the_wrong_size(self):
+        self.edit_manifest('"sizes": "192x192"', '"sizes": "180x180"')
+        self.assertRejected("check_webapp", "icon-192.png", "says 180x180")
+
+    def test_header_policy_without_manifest_src(self):
+        self.edit(" manifest-src 'self';", "", name="vercel.json")
+        self.assertRejected("check_vercel_headers", "manifest-src")
+
+
 if __name__ == "__main__":
     unittest.main()

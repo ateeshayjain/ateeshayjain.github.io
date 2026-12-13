@@ -2,9 +2,9 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Support — Sangrah</title>
   <meta name="description" content="How to reach Sangrah support, answers to common questions, and how to restore, cancel or delete your account.">
   <meta property="og:type" content="article">
@@ -15,7 +15,12 @@
   <meta name="theme-color" content="#F8F4EC" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#141831" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="/assets/img/sangrah-icon-256.png" type="image/png">
-  <link rel="apple-touch-icon" href="/assets/img/sangrah-icon-256.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Ateeshay">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="preload" href="/assets/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/assets/fonts/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/assets/css/site.css">
@@ -77,11 +82,11 @@
           </details>
           <details>
             <summary>What is Ask?</summary>
-            <div><p>Ask is a chat about what you’ve saved. Tap Ask at the top of the Library, or Engage on a save to talk about that one, and type a question, like “What have I saved about building habits?” Then follow up, like “What does the second one say?” Claude answers from your saves first and may search the web when they don’t cover it, with links to the saves and pages it used. Only your question and your earlier questions go to the web search, never your saves. Your chats are kept with your account under Chats, where you can reopen them or swipe them away. A chat about one save is deleted with that save, and all chats with your account. Ask is part of Sangrah Pro, with everyday chat (fair use) and 60 deep answers a month (critique, debate and the other deep moves), and Sangrah asks before anything is sent to Claude.</p></div>
+            <div><p>Ask is a chat about what you’ve saved. Tap Ask at the top of the Library, or Engage on a save to talk about that one, and type a question, like “What have I saved about building habits?” Then follow up, like “What does the second one say?” Claude answers from your saves first and may search the web when they don’t cover it, with links to the saves and pages it used. The web search gets your questions and, in a chat about one save, its title, author and site. Your chats are kept with your account under Chats, where you can reopen them or swipe them away. A chat about one save is deleted with that save, and all chats with your account. Ask is part of Sangrah Pro, with everyday chat included, up to a monthly fair-use limit that is lower in the free month, and 60 deep answers a month (critique, debate and the other deep moves), and Sangrah asks before anything is sent to Claude.</p></div>
           </details>
           <details>
             <summary>Is Sangrah free?</summary>
-            <div><p>Yes. You can save as much as you like (fair use applies) and keep the clean text, the PDF, Listen, search, your own categories, the widget and Export Library, all free. On the Free plan, nothing is sent to Claude. Sangrah Pro adds smart summaries with a Key Idea, summary cards, tags and automatic categories, screenshots read by Claude, Compose and Ask. In India it’s ₹499 a month or ₹4,999 a year, and the first month is free. Pro has monthly limits: 60 smart summaries, 60 deep Ask answers (everyday Ask chat is within fair use) and 5 Compose runs (15, 15 and 1 during the free month). After the smart summary limit, saves are kept and get their summary the next month. Pro is the only purchase; there are no add-ons.</p></div>
+            <div><p>Yes. You can save as much as you like (fair use applies) and keep the clean text, the PDF, Listen, search, your own categories, the widget and Export Library, all free. On the Free plan, nothing is sent to Claude. Sangrah Pro adds smart summaries with a Key Idea, summary cards, tags and automatic categories, screenshots read by Claude, Create Content and Ask. In India it’s ₹499 a month or ₹4,999 a year, and the first month is free. Pro has monthly limits: 60 smart summaries, 60 deep Ask answers (everyday Ask chat is included, up to a monthly fair-use limit that is lower in the free month) and 5 Create Content runs (15, 15 and 1 during the free month). After the smart summary limit, saves are kept and get their summary the next month. Pro is the only purchase; there are no add-ons.</p></div>
           </details>
           <details>
             <summary>Can Sangrah remind me to read a save later?</summary>
@@ -162,5 +167,14 @@
       </ul>
     </div>
   </footer>
+
+  <nav class="tab-bar" aria-label="Main">
+    <ul>
+      <li><a href="/">Home</a></li>
+      <li><a href="/projects/" aria-current="true">Projects</a></li>
+      <li><a href="/about/">About</a></li>
+      <li><a href="/#contact">Contact</a></li>
+    </ul>
+  </nav>
 </body>
 </html>
