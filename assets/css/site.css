@@ -753,6 +753,7 @@ span.todo { display: inline-block; }
    Content-Security-Policy can forbid inline styles). */
 [data-theme="sangrah"] .legal p, [data-theme="sangrah"] .legal ul { margin-block: var(--space-3) 0; }
 [data-theme="sangrah"] .legal .todo { margin-block: var(--space-3) 0; }
+[data-theme="sangrah"] .legal h3 { margin: var(--space-8) 0 var(--space-3); }
 [data-theme="tattvam"] .legal h2 { font-size: 1.5rem; }
 [data-theme="tattvam"] .legal h3 { margin: var(--space-8) 0 var(--space-3); }
 [data-theme="tattvam"] .legal p, [data-theme="tattvam"] .legal ul, [data-theme="tattvam"] .legal ol { margin-block: var(--space-3) 0; }
